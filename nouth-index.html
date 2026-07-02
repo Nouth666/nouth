@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>NOUTH — DIGITAL EXPERIENCE</title>
+<meta name="description" content="NOUTH — digital-агентство. Запусти миссию.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2307080a'/%3E%3Cpath d='M16 4 L28 16 L16 28 L4 16 Z' fill='none' stroke='%23ff7a3c' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+:root{
+  --bg:#07080a;
+  --bg-1:#0b0d10;
+  --panel:#0e1114;
+  --panel-2:rgba(14,17,20,.62);
+  --steel:#3a4750;
+  --steel-2:#5a6a74;
+  --steel-light:#93a3ac;
+  --ink:#e9eef0;
+  --ink-dim:#aab6bc;
+  --accent:#ff7a3c;
+  --accent-dim:rgba(255,122,60,.35);
+  --gold:#ffbe4d;
+  --danger:#ff4133;
+  --ok:#5be08a;
+  --line:rgba(233,238,240,.12);
+  --line-strong:rgba(233,238,240,.22);
+  --font-display:'Oswald',sans-serif;
+  --font-body:'Inter',sans-serif;
+  --font-mono:'JetBrains Mono',monospace;
+  --ease-cam: cubic-bezier(.22,.61,.36,1);
+}
+
+*,*::before,*::after{box-sizing:border-box;}
+html,body{
+  margin:0;padding:0;width:100%;height:100%;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--font-body);
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+body{position:fixed;inset:0;}
+
+::selection{background:var(--accent);color:#07080a;}
+
+a{color:inherit;text-decoration:none;}
+button{font-family:inherit;background:none;border:none;color:inherit;cursor:pointer;}
+
+/* ---------- custom cursor (desktop, fine pointer only) ---------- */
+@media (pointer:fine){
+  html.has-cursor, html.has-cursor *{cursor:none !important;}
+}
+.reticle{
+  position:fixed;top:0;left:0;width:26px;height:26px;
+  margin:-13px 0 0 -13px;
+  border-radius:50%;
+  border:1px solid var(--accent);
+  pointer-events:none;
+  z-index:9999;
+  transform:translate(-100px,-100px);
+  transition:width .18s var(--ease-cam),height .18s var(--ease-cam),
+             border-color .18s ease, opacity .2s ease;
+  opacity:0;
+}
+.reticle::before,.reticle::after{
+  content:"";position:absolute;background:var(--accent);
+}
+.reticle::before{top:50%;left:-6px;width:6px;height:1px;transform:translateY(-50%);}
+.reticle::after{top:50%;right:-6px;width:6px;height:1px;transform:translateY(-50%);}
+.reticle.visible{opacity:1;}
+.reticle.hot{width:44px;height:44px;margin:-22px 0 0 -22px;border-color:var(--gold);}
+
+/* ---------- background layers (persistent across scenes) ---------- */
+#bg-particles{position:fixed;inset:0;z-index:0;display:block;}
+.bg-layer{position:fixed;inset:-6vmax;z-index:1;pointer-events:none;will-change:transform;}
+.fog-layer{
+  background:
+    radial-gradient(48vmax 34vmax at 18% 22%, rgba(255,122,60,.10), transparent 60%),
+    radial-gradient(40vmax 30vmax at 84% 78%, rgba(90,120,140,.10), transparent 62%),
+    radial-gradient(60vmax 46vmax at 50% 105%, rgba(20,24,28,.9), transparent 60%);
+  animation:fogDrift 26s ease-in-out infinite alternate;
+}
+@keyframes fogDrift{
+  0%{transform:translate3d(0,0,0) scale(1);}
+  100%{transform:translate3d(-1.4%,1%,0) scale(1.03);}
+}
+.vignette-layer{
+  z-index:3;
+  background:radial-gradient(120vmax 90vmax at 50% 50%, transparent 42%, rgba(0,0,0,.55) 78%, rgba(0,0,0,.86) 100%);
+}
+.scanline-layer{
+  z-index:4;
+  background:repeating-linear-gradient(to bottom, rgba(255,255,255,.028) 0px, rgba(255,255,255,.028) 1px, transparent 1px, transparent 3px);
+  mix-blend-mode:overlay;
+  opacity:.5;
+}
+.grain-layer{
+  z-index:5;
+  opacity:.05;
+  mix-blend-mode:overlay;
+  animation:grainShift 0.4s steps(4) infinite;
+}
+@keyframes grainShift{
+  0%{transform:translate(0,0);}
+  25%{transform:translate(-1%,1%);}
+  50%{transform:translate(1%,-1%);}
+  75%{transform:translate(-1%,-1%);}
+  100%{transform:translate(1%,1%);}
+}
+.flash-layer{
+  position:fixed;inset:0;z-index:50;background:#fff;opacity:0;pointer-events:none;
+}
+.static-layer{
+  position:fixed;inset:0;z-index:51;pointer-events:none;opacity:0;
+  mix-blend-mode:screen;
+}
+
+@media (prefers-reduced-motion:reduce){
+  .fog-layer{animation:none;}
+  .grain-layer{animation:none;}
+}
+</style>
+</head>
+<body>
+<style>
+/* ---------- layout shell ---------- */
+#app{position:relative;width:100vw;height:100vh;overflow:hidden;z-index:2;}
+
+.scene{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  padding:6vh 6vw;
+  opacity:0;visibility:hidden;pointer-events:none;
+  z-index:10;
+}
+.scene.active{opacity:1;visibility:visible;pointer-events:auto;}
+.scene-inner{width:100%;max-width:1180px;position:relative;}
+
+/* ---------- typography ---------- */
+.eyebrow{
+  font-family:var(--font-mono);font-size:11px;letter-spacing:.32em;
+  text-transform:uppercase;color:var(--accent);opacity:.9;
+  display:flex;align-items:center;gap:10px;
+}
+.eyebrow::before{content:"";width:22px;height:1px;background:var(--accent);}
+.display{
+  font-family:var(--font-display);font-weight:600;text-transform:uppercase;
+  letter-spacing:.01em;line-height:.96;color:var(--ink);
+}
+.mono{font-family:var(--font-mono);}
+.dim{color:var(--ink-dim);}
+.char{display:inline-block;will-change:transform,opacity;}
+
+/* ---------- HUD panel + corner brackets ---------- */
+.hud-panel{
+  position:relative;
+  background:var(--panel-2);
+  border:1px solid var(--line);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  padding:28px 32px;
+}
+.corner{position:absolute;width:12px;height:12px;pointer-events:none;}
+.corner-tl{top:-1px;left:-1px;border-top:2px solid var(--accent);border-left:2px solid var(--accent);}
+.corner-tr{top:-1px;right:-1px;border-top:2px solid var(--accent);border-right:2px solid var(--accent);}
+.corner-bl{bottom:-1px;left:-1px;border-bottom:2px solid var(--accent);border-left:2px solid var(--accent);}
+.corner-br{bottom:-1px;right:-1px;border-bottom:2px solid var(--accent);border-right:2px solid var(--accent);}
+
+/* ---------- buttons ---------- */
+.btn{
+  position:relative;
+  font-family:var(--font-mono);font-size:12px;letter-spacing:.22em;text-transform:uppercase;
+  padding:15px 30px;border:1px solid var(--line-strong);color:var(--ink);
+  display:inline-flex;align-items:center;gap:12px;
+  background:rgba(255,255,255,.02);
+  transition:border-color .25s ease, background .25s ease, color .25s ease, letter-spacing .25s ease;
+  overflow:hidden;
+}
+.btn::before{
+  content:"";position:absolute;inset:0;left:-100%;
+  background:linear-gradient(90deg,transparent,rgba(255,122,60,.22),transparent);
+  transition:left .5s ease;
+}
+.btn:hover::before{left:100%;}
+.btn:hover{border-color:var(--accent);color:var(--accent);letter-spacing:.28em;}
+.btn:focus-visible{outline:1px solid var(--accent);outline-offset:3px;}
+.btn-primary{border-color:var(--accent);color:var(--accent);background:rgba(255,122,60,.06);}
+.btn-primary:hover{background:rgba(255,122,60,.14);color:var(--ink);}
+.btn-primary .arrow{transition:transform .25s ease;}
+.btn-primary:hover .arrow{transform:translateX(4px);}
+.btn-ghost{border-color:transparent;color:var(--ink-dim);padding-left:0;padding-right:0;}
+.btn-ghost:hover{border-color:transparent;color:var(--accent);background:none;}
+.btn-ghost::before{display:none;}
+
+/* ---------- top-left back / progress HUD ---------- */
+.hud-back{
+  position:fixed;top:5vh;left:6vw;z-index:40;
+  display:flex;align-items:center;gap:10px;
+  font-family:var(--font-mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--ink-dim);
+  opacity:0;pointer-events:none;transform:translateY(-6px);
+}
+.hud-back.show{opacity:1;pointer-events:auto;}
+.hud-back:hover{color:var(--accent);}
+.hud-back .key{
+  border:1px solid var(--line-strong);padding:3px 7px;border-radius:2px;color:var(--ink);
+  font-size:10px;
+}
+
+.hud-progress{
+  position:fixed;top:5vh;left:50%;transform:translate(-50%,-6px);z-index:40;
+  display:flex;gap:6px;align-items:center;
+  opacity:0;pointer-events:none;
+}
+.hud-progress.show{opacity:1;}
+.hud-progress .seg{width:34px;height:2px;background:var(--line-strong);position:relative;overflow:hidden;}
+.hud-progress .seg.done{background:var(--accent);}
+.hud-progress .seg.current::after{
+  content:"";position:absolute;inset:0;background:var(--accent);
+  animation:segFill 1.4s var(--ease-cam) forwards;
+}
+@keyframes segFill{from{transform:scaleX(0);transform-origin:left;}to{transform:scaleX(1);transform-origin:left;}}
+.hud-progress .label{
+  font-family:var(--font-mono);font-size:10px;letter-spacing:.2em;color:var(--ink-dim);margin-left:8px;
+}
+
+/* ---------- persistent contact FAB ---------- */
+.contact-fab{
+  position:fixed;right:6vw;bottom:5vh;z-index:60;
+  display:flex;align-items:center;gap:10px;
+  font-family:var(--font-mono);font-size:11px;letter-spacing:.24em;text-transform:uppercase;
+  padding:14px 22px;border:1px solid var(--line-strong);
+  background:rgba(7,8,10,.55);backdrop-filter:blur(8px);
+  color:var(--ink);
+}
+.contact-fab .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);animation:dotPulse 1.6s ease-in-out infinite;}
+@keyframes dotPulse{0%,100%{opacity:1;}50%{opacity:.35;}}
+.contact-fab:hover{border-color:var(--accent);color:var(--accent);}
+.contact-fab:hover .dot{background:var(--accent);box-shadow:0 0 8px var(--accent);}
+
+/* ---------- brand mark (top-left small, non-menu scenes) ---------- */
+.brand-mark{
+  position:fixed;top:5vh;right:6vw;z-index:30;
+  font-family:var(--font-mono);font-size:10px;letter-spacing:.3em;color:var(--ink-dim);
+  display:flex;align-items:center;gap:8px;opacity:0;
+}
+.brand-mark.show{opacity:.75;}
+.brand-mark svg{width:12px;height:12px;}
+</style>
+<style>
+/* ================= BOOT ================= */
+.boot-scene{cursor:pointer;}
+.boot-log{
+  font-family:var(--font-mono);font-size:12px;line-height:2;color:var(--steel-light);
+  min-height:220px;
+}
+.boot-log .line{opacity:0;display:block;}
+.boot-log .ok{color:var(--ok);}
+.boot-bar{width:320px;max-width:60vw;height:2px;background:var(--line);margin-top:26px;position:relative;overflow:hidden;}
+.boot-bar::after{content:"";position:absolute;inset:0;background:var(--accent);transform:scaleX(0);transform-origin:left;}
+.boot-bar.fill::after{animation:bootFill 1.6s var(--ease-cam) forwards;}
+@keyframes bootFill{to{transform:scaleX(1);}}
+.boot-skip{
+  position:absolute;bottom:-46px;left:0;font-family:var(--font-mono);font-size:10px;
+  letter-spacing:.2em;color:var(--ink-dim);opacity:0;text-transform:uppercase;
+}
+
+/* ================= MAIN MENU ================= */
+.menu-scene{justify-content:space-between;flex-direction:row;align-items:center;padding-left:8vw;}
+.menu-brand{display:flex;flex-direction:column;gap:0;}
+.menu-brand .mark{display:flex;align-items:center;gap:18px;margin-bottom:10px;}
+.menu-brand .mark svg{width:34px;height:34px;}
+.menu-logo{
+  font-family:var(--font-display);font-weight:700;text-transform:uppercase;
+  font-size:clamp(64px,11vw,168px);line-height:.86;letter-spacing:.01em;
+  color:var(--ink);
+}
+.menu-logo .accent-dot{color:var(--accent);}
+.menu-sub{
+  font-family:var(--font-mono);font-size:clamp(11px,1.2vw,15px);letter-spacing:.55em;
+  color:var(--steel-light);text-transform:uppercase;margin-left:4px;margin-top:6px;
+}
+.menu-tag{
+  margin-top:38px;font-family:var(--font-mono);font-size:11px;color:var(--ink-dim);
+  letter-spacing:.08em;max-width:380px;line-height:1.7;opacity:.8;
+}
+
+.menu-nav{display:flex;flex-direction:column;align-items:flex-end;gap:2px;margin-right:0;}
+.menu-nav .nav-item{
+  position:relative;display:flex;align-items:center;gap:14px;
+  padding:13px 4px 13px 0;cursor:pointer;
+}
+.menu-nav .nav-arrow{
+  font-family:var(--font-mono);color:var(--accent);opacity:0;transform:translateX(8px);
+  transition:opacity .25s ease, transform .25s ease;font-size:13px;
+}
+.menu-nav .nav-item.hot .nav-arrow{opacity:1;transform:translateX(0);}
+.menu-nav .nav-label{
+  font-family:var(--font-display);font-weight:500;font-size:clamp(18px,2.1vw,28px);
+  text-transform:uppercase;letter-spacing:.03em;color:var(--ink-dim);
+  transition:color .25s ease,letter-spacing .25s ease;
+}
+.menu-nav .nav-item.hot .nav-label{color:var(--ink);letter-spacing:.06em;}
+.menu-nav .nav-item.featured .nav-label{color:var(--accent);}
+.menu-nav .nav-underline{
+  position:absolute;bottom:6px;right:0;height:1px;background:var(--accent);
+  width:0;transition:width .35s var(--ease-cam);
+}
+.menu-nav .nav-item.hot .nav-underline{width:100%;}
+.menu-nav .nav-index{
+  font-family:var(--font-mono);font-size:10px;color:var(--steel-light);opacity:.6;width:20px;text-align:right;
+}
+
+.menu-footer-hint{
+  position:absolute;bottom:5vh;left:8vw;
+  font-family:var(--font-mono);font-size:10px;letter-spacing:.2em;color:var(--ink-dim);opacity:.55;
+}
+
+/* ================= BRIEFING ================= */
+.briefing-grid{display:grid;grid-template-columns:1fr 1fr;gap:0;align-items:stretch;min-height:340px;}
+.briefing-left{padding:44px 46px;}
+.briefing-title{font-size:clamp(30px,4vw,46px);margin:14px 0 30px;}
+.brief-row{border-top:1px solid var(--line);padding:16px 0;}
+.brief-row:last-child{border-bottom:1px solid var(--line);}
+.brief-row .k{font-family:var(--font-mono);font-size:10px;letter-spacing:.2em;color:var(--ink-dim);text-transform:uppercase;}
+.brief-row .v{font-family:var(--font-display);font-size:20px;margin-top:6px;color:var(--ink);text-transform:none;}
+.stars{display:inline-flex;gap:6px;font-size:18px;color:var(--line-strong);}
+.stars .star{color:var(--line-strong);transition:color .3s ease;}
+.stars .star.lit{color:var(--gold);text-shadow:0 0 10px rgba(255,190,77,.6);}
+.briefing-right{
+  position:relative;overflow:hidden;background:
+    radial-gradient(120% 140% at 20% 0%, rgba(255,122,60,.14), transparent 55%),
+    linear-gradient(160deg, rgba(255,255,255,.03), transparent 50%),#0a0c0e;
+  display:flex;align-items:flex-end;padding:34px;
+}
+.briefing-right .file{font-family:var(--font-mono);font-size:11px;color:var(--steel-light);letter-spacing:.15em;}
+.briefing-right .id{font-size:64px;font-family:var(--font-display);color:rgba(255,255,255,.06);position:absolute;top:20px;right:24px;}
+.briefing-actions{margin-top:34px;display:flex;gap:16px;padding:0 46px 40px;}
+
+/* ================= LEVEL 1 — PROBLEM ================= */
+.problem-scene{text-align:center;}
+.problem-text{
+  font-family:var(--font-display);font-weight:600;
+  font-size:clamp(28px,4.6vw,58px);line-height:1.18;max-width:920px;color:var(--ink);
+  text-transform:none;
+}
+.problem-scene .eyebrow{justify-content:center;margin-bottom:26px;}
+.problem-scene .eyebrow::before{display:none;}
+.problem-skip{margin-top:44px;opacity:.5;}
+
+/* ================= LEVEL 1 — SOLUTION (item card) ================= */
+.solution-scene .scene-inner{max-width:1220px;}
+.solution-head{text-align:center;margin-bottom:34px;}
+.solution-head .display{font-size:clamp(34px,5vw,64px);margin-top:10px;}
+.item-card{
+  display:grid;grid-template-columns:1.1fr 1fr;gap:0;position:relative;
+}
+.item-card .item-left{padding:40px 44px;border-right:1px solid var(--line);}
+.item-name{font-family:var(--font-display);font-size:clamp(32px,4.2vw,52px);color:var(--accent);line-height:1;}
+.item-meta{display:flex;gap:36px;margin-top:22px;}
+.item-meta .m{font-family:var(--font-mono);}
+.item-meta .m .k{font-size:10px;color:var(--ink-dim);letter-spacing:.18em;text-transform:uppercase;}
+.item-meta .m .v{font-size:22px;color:var(--ink);margin-top:4px;}
+.item-price{font-family:var(--font-mono);font-size:clamp(30px,3.6vw,42px);color:var(--ink);margin-top:26px;}
+.item-price .cur{font-size:16px;color:var(--ink-dim);margin-left:6px;}
+.item-right{padding:40px 44px;}
+.stat-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px;}
+.stat-list li{
+  display:flex;align-items:center;gap:12px;font-family:var(--font-mono);font-size:13px;
+  color:var(--ink-dim);opacity:0;transform:translateX(14px);letter-spacing:.02em;
+}
+.stat-list li .check{color:var(--ok);font-size:15px;}
+.teaser-row{margin-top:28px;padding-top:24px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;}
+.teaser-row .t-label{font-family:var(--font-mono);font-size:11px;color:var(--ink-dim);letter-spacing:.1em;}
+.teaser-row .t-price{color:var(--accent);}
+.solution-actions{margin-top:30px;display:flex;justify-content:center;gap:16px;}
+
+/* ================= MISSION COMPLETE ================= */
+.complete-scene{text-align:center;}
+.complete-title{
+  font-family:var(--font-display);font-weight:700;font-size:clamp(40px,7vw,90px);
+  letter-spacing:.04em;color:var(--ink);
+}
+.complete-sub{margin-top:14px;font-family:var(--font-mono);font-size:12px;letter-spacing:.3em;color:var(--accent);text-transform:uppercase;}
+.complete-bar{width:260px;height:2px;background:var(--line);margin:34px auto 0;position:relative;overflow:hidden;}
+.complete-bar::after{content:"";position:absolute;inset:0;background:var(--accent);transform:scaleX(0);transform-origin:left;animation:bootFill 1.6s var(--ease-cam) .2s forwards;}
+
+/* ================= LEVEL 2 — ADS CLASS SELECT ================= */
+.ads-head{text-align:center;margin-bottom:8px;}
+.ads-head .display{font-size:clamp(30px,4.4vw,54px);margin-top:10px;}
+.class-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:34px;perspective:1200px;}
+.class-card{
+  position:relative;padding:30px 30px 28px;cursor:default;
+  transition:border-color .3s ease, background .3s ease;
+  transform-style:preserve-3d;will-change:transform;
+}
+.class-card:hover{border-color:var(--line-strong);}
+.class-card .tier{font-family:var(--font-mono);font-size:11px;letter-spacing:.28em;color:var(--ink-dim);text-transform:uppercase;}
+.class-card.premium .tier{color:var(--gold);}
+.class-card .tier-name{font-family:var(--font-display);font-size:clamp(24px,2.8vw,34px);margin-top:8px;color:var(--ink);}
+.class-card .tier-price{font-family:var(--font-mono);font-size:26px;color:var(--accent);margin-top:14px;}
+.class-card.premium .tier-price{color:var(--gold);}
+.skill-list{list-style:none;margin:22px 0 0;padding:16px 0 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:11px;}
+.skill-list li{
+  display:flex;align-items:center;gap:10px;font-family:var(--font-mono);font-size:12.5px;color:var(--ink-dim);
+  opacity:0;transform:translateX(10px);
+}
+.skill-list li::before{content:"•";color:var(--accent);}
+.class-card.premium .skill-list li::before{color:var(--gold);}
+.warn-banner{
+  margin-top:30px;display:flex;align-items:center;justify-content:center;gap:12px;
+  padding:14px 22px;border:1px solid rgba(255,65,51,.4);
+  background:repeating-linear-gradient(135deg, rgba(255,65,51,.06) 0 14px, rgba(255,65,51,.11) 14px 28px);
+  font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;color:#ffb2ab;text-transform:uppercase;
+}
+.warn-banner .ico{color:var(--danger);font-size:16px;}
+.ads-actions{margin-top:28px;display:flex;justify-content:center;gap:16px;}
+
+/* ================= LEVEL 3 — BUNDLE / LOADOUT ================= */
+.bundle-head{text-align:center;margin-bottom:8px;}
+.bundle-head .display{font-size:clamp(30px,4.4vw,54px);margin-top:10px;}
+.bundle-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:34px;}
+.bundle-card{position:relative;padding:34px 30px;text-align:center;}
+.bundle-card .rarity{
+  font-family:var(--font-mono);font-size:10px;letter-spacing:.3em;color:var(--ink-dim);text-transform:uppercase;
+}
+.bundle-card .combo{
+  font-family:var(--font-display);font-size:clamp(20px,2.4vw,28px);color:var(--ink);margin-top:14px;line-height:1.3;
+}
+.bundle-card .combo .plus{color:var(--accent);margin:0 6px;}
+.bundle-card .price{font-family:var(--font-mono);font-size:30px;color:var(--ink);margin-top:20px;}
+.bundle-card.legendary{
+  border-color:rgba(255,190,77,.5);
+  background:linear-gradient(160deg, rgba(255,190,77,.09), rgba(255,122,60,.03) 60%, transparent);
+}
+.bundle-card.legendary .rarity{color:var(--gold);}
+.bundle-card.legendary .price{color:var(--gold);}
+.bundle-card.legendary .corner{border-color:var(--gold) !important;}
+.legend-sparkle{position:absolute;inset:0;overflow:hidden;pointer-events:none;}
+.legend-sparkle span{
+  position:absolute;width:3px;height:3px;background:var(--gold);border-radius:50%;
+  opacity:0;box-shadow:0 0 6px var(--gold);
+}
+.bundle-actions{margin-top:28px;display:flex;justify-content:center;gap:16px;}
+
+/* ================= LEVEL 4 — PORTFOLIO (map select) ================= */
+.portfolio-scene .scene-inner{max-width:1280px;}
+.portfolio-head{text-align:center;margin-bottom:30px;}
+.portfolio-head .display{font-size:clamp(30px,4.4vw,54px);margin-top:10px;}
+.map-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
+.map-card{
+  position:relative;height:340px;overflow:hidden;cursor:pointer;
+  border:1px solid var(--line);background:#0a0c0e;
+}
+.map-card .map-frame-wrap{position:absolute;inset:0;overflow:hidden;}
+.map-card iframe{
+  position:absolute;top:0;left:0;width:250%;height:250%;
+  transform:scale(.4);transform-origin:top left;border:0;pointer-events:none;
+  filter:saturate(.75) brightness(.6);
+  opacity:0;transition:opacity .5s ease;
+}
+.map-card.loaded iframe{opacity:1;}
+.map-card .map-overlay{
+  position:absolute;inset:0;
+  background:linear-gradient(180deg, rgba(7,8,10,.15) 0%, rgba(7,8,10,.55) 62%, rgba(7,8,10,.94) 100%);
+  display:flex;flex-direction:column;justify-content:flex-end;padding:22px;
+  transition:background .3s ease;
+}
+.map-card .map-index{font-family:var(--font-mono);font-size:10px;color:var(--accent);letter-spacing:.2em;}
+.map-card .map-name{font-family:var(--font-display);font-size:26px;margin-top:6px;color:var(--ink);text-transform:uppercase;}
+.map-card .map-enter{
+  display:flex;align-items:center;gap:8px;margin-top:14px;
+  font-family:var(--font-mono);font-size:10px;letter-spacing:.2em;color:var(--ink-dim);
+  opacity:0;transform:translateY(6px);transition:opacity .3s ease,transform .3s ease;text-transform:uppercase;
+}
+.map-card:hover .map-enter{opacity:1;transform:translateY(0);}
+.map-card:hover{border-color:var(--accent);}
+.map-card .scan{
+  position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent);
+  opacity:0;top:0;
+}
+.map-card:hover .scan{opacity:.9;animation:scanMove 1.6s linear infinite;}
+@keyframes scanMove{0%{top:0;}100%{top:100%;}}
+.portfolio-actions{margin-top:28px;display:flex;justify-content:center;gap:16px;}
+.entering-flash{
+  position:fixed;inset:0;z-index:70;background:#07080a;opacity:0;pointer-events:none;
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;
+}
+.entering-flash .t1{font-family:var(--font-mono);font-size:12px;letter-spacing:.4em;color:var(--accent);text-transform:uppercase;}
+.entering-flash .t2{font-family:var(--font-display);font-size:32px;color:var(--ink);}
+
+/* ================= FINAL ================= */
+.final-scene{text-align:center;}
+.final-title{
+  font-family:var(--font-display);font-weight:700;font-size:clamp(42px,8vw,100px);color:var(--ink);letter-spacing:.02em;
+}
+.final-lines{margin-top:18px;font-family:var(--font-body);font-size:clamp(15px,1.6vw,19px);color:var(--ink-dim);line-height:1.7;}
+.final-cta{margin-top:40px;}
+.final-cta .btn{padding:20px 46px;font-size:13px;}
+.final-contacts{
+  margin-top:52px;display:flex;gap:34px;justify-content:center;flex-wrap:wrap;
+  font-family:var(--font-mono);font-size:11px;color:var(--ink-dim);letter-spacing:.08em;
+}
+.final-contacts a:hover{color:var(--accent);}
+
+/* ================= CONTACTS ================= */
+.contacts-scene .scene-inner{max-width:640px;}
+.contacts-head{text-align:center;margin-bottom:30px;}
+.contacts-head .display{font-size:clamp(30px,4.4vw,54px);margin-top:10px;}
+.contact-rows{display:flex;flex-direction:column;}
+.contact-row{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:22px 6px;border-top:1px solid var(--line);
+}
+.contact-rows .contact-row:last-child{border-bottom:1px solid var(--line);}
+.contact-row .c-k{font-family:var(--font-mono);font-size:11px;letter-spacing:.18em;color:var(--ink-dim);text-transform:uppercase;}
+.contact-row .c-v{font-family:var(--font-display);font-size:19px;color:var(--ink);transition:color .25s ease;}
+.contact-row:hover .c-v{color:var(--accent);}
+.contacts-actions{margin-top:34px;display:flex;justify-content:center;}
+</style>
+<style>
+/* ================= RESPONSIVE ================= */
+@media (max-width:920px){
+  .scene{padding:8vh 6vw;overflow-y:auto;}
+  .menu-scene{flex-direction:column;justify-content:center;gap:56px;padding-left:6vw;text-align:center;}
+  .menu-brand{align-items:center;}
+  .menu-brand .mark{justify-content:center;}
+  .menu-tag{display:none;}
+  .menu-nav{align-items:center;width:100%;}
+  .menu-nav .nav-item{justify-content:center;flex-direction:row-reverse;}
+  .menu-nav .nav-index{display:none;}
+  .menu-footer-hint{display:none;}
+  .briefing-grid{grid-template-columns:1fr;}
+  .briefing-right{min-height:140px;}
+  .item-card{grid-template-columns:1fr;}
+  .item-card .item-left{border-right:none;border-bottom:1px solid var(--line);}
+  .class-grid{grid-template-columns:1fr;}
+  .bundle-grid{grid-template-columns:1fr;}
+  .map-grid{grid-template-columns:1fr;}
+  .map-card{height:220px;}
+  .final-contacts{flex-direction:column;gap:14px;}
+  .contact-fab span.txt{display:none;}
+  .hud-progress .label{display:none;}
+}
+@media (pointer:coarse){
+  .reticle{display:none;}
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg-particles"></canvas>
+<div class="bg-layer fog-layer"></div>
+<div class="bg-layer vignette-layer"></div>
+<div class="bg-layer scanline-layer"></div>
+<div class="bg-layer grain-layer"></div>
+<div class="flash-layer" id="flashLayer"></div>
+<div class="entering-flash" id="enteringFlash">
+  <div class="t1">ЗАГРУЗКА МИССИИ</div>
+  <div class="t2" id="enteringName">SMILEDENT</div>
+</div>
+<div class="reticle" id="reticle"></div>
+
+<div class="brand-mark" id="brandMark">
+  <svg viewBox="0 0 32 32"><path d="M16 3 L29 16 L16 29 L3 16 Z" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+  NOUTH
+</div>
+
+<button class="hud-back" id="hudBack">
+  <span class="key">ESC</span> НАЗАД
+</button>
+
+<div class="hud-progress" id="hudProgress">
+  <span class="seg" data-i="0"></span>
+  <span class="seg" data-i="1"></span>
+  <span class="seg" data-i="2"></span>
+  <span class="seg" data-i="3"></span>
+  <span class="seg" data-i="4"></span>
+  <span class="label" id="progressLabel">УРОВЕНЬ 1 / 5</span>
+</div>
+
+<a class="contact-fab" id="contactFab" href="https://t.me/nouthdigitalagency" target="_blank" rel="noopener">
+  <span class="dot"></span><span class="txt">СВЯЗАТЬСЯ</span>
+</a>
+
+<div id="app">
+  <!-- ============ BOOT ============ -->
+  <section class="scene boot-scene active" id="scene-boot" data-scene="boot">
+    <div class="scene-inner" style="max-width:520px;">
+      <div class="boot-log" id="bootLog">
+        <span class="line">NOUTH OS <span class="ok">v4.2</span> — INITIALIZING…</span>
+        <span class="line">CONNECT — <span class="ok">CLIENT NODE OK</span></span>
+        <span class="line">LOADING VISUAL ENGINE <span class="ok">[OK]</span></span>
+        <span class="line">CALIBRATING VOLUMETRIC LIGHT <span class="ok">[OK]</span></span>
+        <span class="line">УСТАНОВКА СВЯЗИ С АГЕНТСТВОМ <span class="ok">[OK]</span></span>
+        <span class="line">ГОТОВО К ЗАПУСКУ</span>
+      </div>
+      <div class="boot-bar" id="bootBar"></div>
+      <div class="boot-skip" id="bootSkip">НАЖМИТЕ, ЧТОБЫ ПРОПУСТИТЬ</div>
+    </div>
+  </section>
+
+  <!-- ============ MAIN MENU ============ -->
+  <section class="scene menu-scene" id="scene-menu" data-scene="menu">
+    <div class="menu-brand">
+      <div class="mark">
+        <svg viewBox="0 0 32 32"><path d="M16 3 L29 16 L16 29 L3 16 Z" fill="none" stroke="#ff7a3c" stroke-width="1.4"/></svg>
+        <span class="eyebrow" style="margin:0;">DIGITAL AGENCY / RU</span>
+      </div>
+      <h1 class="menu-logo" id="menuLogo">NOUTH<span class="accent-dot">.</span></h1>
+      <div class="menu-sub">DIGITAL EXPERIENCE</div>
+      <p class="menu-tag">Сайты и реклама, собранные как продукт — с точным сроком, ценой и результатом. Выберите пункт меню, чтобы начать.</p>
+    </div>
+
+    <nav class="menu-nav" id="menuNav">
+      <div class="nav-item featured" data-goto="briefing" data-label="Новая миссия">
+        <span class="nav-index">01</span>
+        <span class="nav-label">▶ Новая миссия</span>
+        <span class="nav-arrow">— НАЖМИТЕ</span>
+        <span class="nav-underline"></span>
+      </div>
+      <div class="nav-item" data-goto="level4-portfolio" data-label="Портфолио">
+        <span class="nav-index">02</span>
+        <span class="nav-label">Портфолио</span>
+        <span class="nav-arrow">— НАЖМИТЕ</span>
+        <span class="nav-underline"></span>
+      </div>
+      <div class="nav-item" data-goto="level1-solution" data-label="Услуги">
+        <span class="nav-index">03</span>
+        <span class="nav-label">Услуги</span>
+        <span class="nav-arrow">— НАЖМИТЕ</span>
+        <span class="nav-underline"></span>
+      </div>
+      <div class="nav-item" data-goto="level3-bundle" data-label="Комплексные решения">
+        <span class="nav-index">04</span>
+        <span class="nav-label">Комплексные решения</span>
+        <span class="nav-arrow">— НАЖМИТЕ</span>
+        <span class="nav-underline"></span>
+      </div>
+      <div class="nav-item" data-goto="contacts" data-label="Контакты">
+        <span class="nav-index">05</span>
+        <span class="nav-label">Контакты</span>
+        <span class="nav-arrow">— НАЖМИТЕ</span>
+        <span class="nav-underline"></span>
+      </div>
+    </nav>
+
+    <div class="menu-footer-hint mono">© NOUTH — СЕРВЕР: РОТТЕРДАМ • СТАТУС: <span style="color:var(--ok);">ОНЛАЙН</span></div>
+  </section>
+
+  <!-- ============ BRIEFING ============ -->
+  <section class="scene briefing-scene" id="scene-briefing" data-scene="briefing">
+    <div class="scene-inner">
+      <div class="eyebrow">ДОСЬЕ МИССИИ // 001</div>
+      <div class="hud-panel briefing-grid">
+        <div class="briefing-left">
+          <div class="eyebrow">NOUTH DIGITAL</div>
+          <h2 class="display briefing-title">Новая<br>миссия</h2>
+          <div class="brief-row">
+            <div class="k">Название миссии</div>
+            <div class="v">Получить клиентов.</div>
+          </div>
+          <div class="brief-row">
+            <div class="k">Сложность</div>
+            <div class="v"><span class="stars" id="briefStars">
+              <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+            </span></div>
+          </div>
+          <div class="brief-row">
+            <div class="k">Награда</div>
+            <div class="v">Рост бизнеса.</div>
+          </div>
+        </div>
+        <div class="briefing-right">
+          <div class="id">01</div>
+          <div class="file">FILE_NOUTH_MISSION.001<br>STATUS: READY</div>
+        </div>
+      </div>
+      <div class="briefing-actions">
+        <button class="btn btn-primary" data-goto="level1-problem">НАЧАТЬ <span class="arrow">→</span></button>
+        <button class="btn btn-ghost" data-goback>Отмена</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ LEVEL 1 — PROBLEM ============ -->
+  <section class="scene problem-scene" id="scene-level1-problem" data-scene="level1-problem">
+    <div class="scene-inner">
+      <div class="eyebrow">УРОВЕНЬ 1 // ПРОБЛЕМА</div>
+      <div class="problem-text" id="problemText">У вашего бизнеса нет сайта, который продает.</div>
+      <div class="problem-skip mono" style="font-size:11px;letter-spacing:.2em;color:var(--ink-dim);">НАЖМИТЕ, ЧТОБЫ ПРОДОЛЖИТЬ</div>
+    </div>
+  </section>
+
+  <!-- ============ LEVEL 1 — SOLUTION ============ -->
+  <section class="scene solution-scene" id="scene-level1-solution" data-scene="level1-solution">
+    <div class="scene-inner">
+      <div class="solution-head">
+        <div class="eyebrow" style="justify-content:center;"><span></span>РЕШЕНИЕ</div>
+        <h2 class="display" id="solutionTitle">Лендинг</h2>
+      </div>
+      <div class="hud-panel item-card">
+        <div class="item-left">
+          <div class="eyebrow">ПРЕДМЕТ // 01</div>
+          <div class="item-name">ЛЕНДИНГ</div>
+          <div class="item-meta">
+            <div class="m"><div class="k">Срок</div><div class="v">3–5 дней</div></div>
+            <div class="m"><div class="k">Класс</div><div class="v">Standard</div></div>
+          </div>
+          <div class="item-price"><span id="priceNum" data-target="20000">0</span><span class="cur">₽</span></div>
+
+          <div class="teaser-row">
+            <div class="t-label">Хотите усилить трафик? <span style="color:var(--ink-dim);">ВКонтакте Ads</span></div>
+            <button class="btn btn-ghost" data-goto="level2-ads" style="padding:0;">от <span class="t-price">15 000 ₽</span> →</button>
+          </div>
+        </div>
+        <div class="item-right">
+          <div class="eyebrow">ХАРАКТЕРИСТИКИ</div>
+          <ul class="stat-list" id="solutionStats">
+            <li><span class="check">✔</span> Уникальный современный дизайн</li>
+            <li><span class="check">✔</span> Полностью адаптивный сайт</li>
+            <li><span class="check">✔</span> Подключение форм обратной связи</li>
+            <li><span class="check">✔</span> Базовая SEO</li>
+            <li><span class="check">✔</span> Размещение сайта</li>
+          </ul>
+        </div>
+      </div>
+      <div class="solution-actions">
+        <button class="btn btn-primary" data-goto="mission-complete">ПРОДОЛЖИТЬ <span class="arrow">→</span></button>
+        <button class="btn btn-ghost" data-goback>Назад</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MISSION COMPLETE ============ -->
+  <section class="scene complete-scene" id="scene-mission-complete" data-scene="mission-complete">
+    <div class="scene-inner">
+      <div class="complete-title">МИССИЯ<br>ВЫПОЛНЕНА</div>
+      <div class="complete-sub">УРОВЕНЬ 1 ЗАВЕРШЁН — ОТКРЫТ УРОВЕНЬ 2</div>
+      <div class="complete-bar"></div>
+    </div>
+  </section>
+
+  <!-- ============ LEVEL 2 — VK ADS ============ -->
+  <section class="scene ads-scene" id="scene-level2-ads" data-scene="level2-ads">
+    <div class="scene-inner">
+      <div class="ads-head">
+        <div class="eyebrow" style="justify-content:center;"><span></span>УРОВЕНЬ 2 // ВЫБОР КЛАССА</div>
+        <h2 class="display">ВКонтакте Ads</h2>
+      </div>
+      <div class="class-grid">
+        <div class="hud-panel class-card" data-tilt>
+          <div class="tier">Класс 01</div>
+          <div class="tier-name">START</div>
+          <div class="tier-price"><span class="count-num" id="startPrice" data-target="15000">0</span> ₽</div>
+          <ul class="skill-list">
+            <li>Настройка рекламы</li>
+            <li>Ведение рекламы</li>
+            <li>1–2 рекламные кампании</li>
+            <li>Базовый объем объявлений</li>
+            <li>Стандартный охват</li>
+            <li>Отчет раз в месяц</li>
+          </ul>
+        </div>
+        <div class="hud-panel class-card premium" data-tilt>
+          <div class="tier">Класс 02</div>
+          <div class="tier-name">PREMIUM</div>
+          <div class="tier-price"><span class="count-num" id="premiumPrice" data-target="30000">0</span> ₽</div>
+          <ul class="skill-list">
+            <li>Настройка рекламы</li>
+            <li>Ведение рекламы</li>
+            <li>3–4 рекламные кампании</li>
+            <li>Расширенный объем объявлений</li>
+            <li>Широкий охват</li>
+            <li>Еженедельные отчеты</li>
+          </ul>
+        </div>
+      </div>
+      <div class="warn-banner"><span class="ico">⚠</span> Бюджет на рекламу оплачивается отдельно</div>
+      <div class="ads-actions">
+        <button class="btn btn-primary" data-goto="level3-bundle">ПРОДОЛЖИТЬ <span class="arrow">→</span></button>
+        <button class="btn btn-ghost" data-goback>Назад</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ LEVEL 3 — BUNDLE / LOADOUT ============ -->
+  <section class="scene bundle-scene" id="scene-level3-bundle" data-scene="level3-bundle">
+    <div class="scene-inner">
+      <div class="bundle-head">
+        <div class="eyebrow" style="justify-content:center;"><span></span>УРОВЕНЬ 3 // ЭКИПИРОВКА</div>
+        <h2 class="display">Комплексные решения</h2>
+      </div>
+      <div class="bundle-grid">
+        <div class="hud-panel bundle-card">
+          <div class="rarity">Комплект</div>
+          <div class="combo">ЛЕНДИНГ <span class="plus">+</span> START</div>
+          <div class="price"><span class="count-num" id="bundlePrice1" data-target="30000">0</span> ₽</div>
+        </div>
+        <div class="hud-panel bundle-card legendary">
+          <div class="legend-sparkle" id="sparkle"></div>
+          <div class="rarity">★ Легендарный комплект</div>
+          <div class="combo">ЛЕНДИНГ <span class="plus">+</span> PREMIUM</div>
+          <div class="price"><span class="count-num" id="bundlePrice2" data-target="45000">0</span> ₽</div>
+        </div>
+      </div>
+      <div class="bundle-actions">
+        <button class="btn btn-primary" data-goto="level4-portfolio">ПРОДОЛЖИТЬ <span class="arrow">→</span></button>
+        <button class="btn btn-ghost" data-goback>Назад</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ LEVEL 4 — PORTFOLIO ============ -->
+  <section class="scene portfolio-scene" id="scene-level4-portfolio" data-scene="level4-portfolio">
+    <div class="scene-inner">
+      <div class="portfolio-head">
+        <div class="eyebrow" style="justify-content:center;"><span></span>УРОВЕНЬ 4 // ВЫБОР КАРТЫ</div>
+        <h2 class="display">Портфолио</h2>
+      </div>
+      <div class="map-grid" id="mapGrid">
+        <div class="map-card" data-map data-name="SMILEDENT" data-url="https://nouth666.github.io/smiledent/">
+          <div class="map-frame-wrap"><iframe src="https://nouth666.github.io/smiledent/" loading="lazy" tabindex="-1"></iframe></div>
+          <div class="scan"></div>
+          <div class="map-overlay">
+            <div class="map-index">МИССИЯ 01</div>
+            <div class="map-name">SMILEDENT</div>
+            <div class="map-enter">▶ ВОЙТИ НА САЙТ</div>
+          </div>
+        </div>
+        <div class="map-card" data-map data-name="DRIVECERVICE" data-url="https://nouth666.github.io/drivecervice/">
+          <div class="map-frame-wrap"><iframe src="https://nouth666.github.io/drivecervice/" loading="lazy" tabindex="-1"></iframe></div>
+          <div class="scan"></div>
+          <div class="map-overlay">
+            <div class="map-index">МИССИЯ 02</div>
+            <div class="map-name">DRIVECERVICE</div>
+            <div class="map-enter">▶ ВОЙТИ НА САЙТ</div>
+          </div>
+        </div>
+        <div class="map-card" data-map data-name="AVOLKOV" data-url="https://nouth666.github.io/AVolkov/">
+          <div class="map-frame-wrap"><iframe src="https://nouth666.github.io/AVolkov/" loading="lazy" tabindex="-1"></iframe></div>
+          <div class="scan"></div>
+          <div class="map-overlay">
+            <div class="map-index">МИССИЯ 03</div>
+            <div class="map-name">AVOLKOV</div>
+            <div class="map-enter">▶ ВОЙТИ НА САЙТ</div>
+          </div>
+        </div>
+      </div>
+      <div class="portfolio-actions">
+        <button class="btn btn-primary" data-goto="final">ЗАВЕРШИТЬ МИССИЮ <span class="arrow">→</span></button>
+        <button class="btn btn-ghost" data-goback>Назад</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FINAL ============ -->
+  <section class="scene final-scene" id="scene-final" data-scene="final">
+    <div class="scene-inner">
+      <div class="eyebrow" style="justify-content:center;"><span></span>МИССИЯ ЗАВЕРШЕНА</div>
+      <div class="final-title">ПОЗДРАВЛЯЕМ</div>
+      <div class="final-lines">
+        Вы дошли до финального уровня.<br>
+        Теперь осталось начать свой проект.
+      </div>
+      <div class="final-cta">
+        <a class="btn btn-primary" href="https://t.me/nouthdigitalagency" target="_blank" rel="noopener">НАПИСАТЬ В TELEGRAM <span class="arrow">→</span></a>
+      </div>
+      <div class="final-contacts">
+        <a href="https://t.me/nouthdigitalagency" target="_blank" rel="noopener">TELEGRAM</a>
+        <a href="https://t.me/nouthagency" target="_blank" rel="noopener">КАНАЛ</a>
+        <a href="mailto:nouthagency@gmail.com">EMAIL</a>
+        <button data-goto="menu" style="font-family:inherit;">В ГЛАВНОЕ МЕНЮ</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CONTACTS ============ -->
+  <section class="scene contacts-scene" id="scene-contacts" data-scene="contacts">
+    <div class="scene-inner">
+      <div class="contacts-head">
+        <div class="eyebrow" style="justify-content:center;"><span></span>СВЯЗЬ</div>
+        <h2 class="display">Контакты</h2>
+      </div>
+      <div class="hud-panel">
+        <div class="contact-rows">
+          <a class="contact-row" href="https://t.me/nouthdigitalagency" target="_blank" rel="noopener">
+            <span class="c-k">Telegram</span><span class="c-v">@nouthdigitalagency</span>
+          </a>
+          <a class="contact-row" href="https://t.me/nouthagency" target="_blank" rel="noopener">
+            <span class="c-k">Канал</span><span class="c-v">@nouthagency</span>
+          </a>
+          <a class="contact-row" href="mailto:nouthagency@gmail.com">
+            <span class="c-k">Email</span><span class="c-v">nouthagency@gmail.com</span>
+          </a>
+        </div>
+      </div>
+      <div class="contacts-actions">
+        <button class="btn btn-ghost" data-goback>В главное меню</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lenis/1.1.13/lenis.min.js"></script>
+<script>
+(function(){
+"use strict";
+
+/* ============================================================
+   UTIL
+============================================================ */
+const $  = (sel, ctx=document) => ctx.querySelector(sel);
+const $$ = (sel, ctx=document) => Array.from(ctx.querySelectorAll(sel));
+const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
+const lerp  = (a,b,t) => a + (b-a)*t;
+
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const finePointer  = window.matchMedia('(pointer: fine)').matches;
+const hasGSAP = typeof gsap !== 'undefined';
+const hasLenis = typeof Lenis !== 'undefined';
+
+if (hasGSAP) { gsap.defaults({ ease: 'power2.out' }); }
+
+function addCorners(panel){
+  if (panel.dataset.cornered) return;
+  panel.dataset.cornered = '1';
+  ['tl','tr','bl','br'].forEach(pos=>{
+    const c = document.createElement('span');
+    c.className = 'corner corner-' + pos;
+    panel.appendChild(c);
+  });
+}
+$$('.hud-panel').forEach(addCorners);
+
+function splitChars(el){
+  const text = el.textContent;
+  el.textContent = '';
+  const spans = [];
+  Array.from(text).forEach(ch=>{
+    const span = document.createElement('span');
+    span.className = 'char';
+    span.textContent = (ch === ' ') ? '\u00A0' : ch;
+    el.appendChild(span);
+    spans.push(span);
+  });
+  return spans;
+}
+
+function countUp(el, duration=1.15){
+  if(!el) return;
+  const target = parseInt(el.dataset.target, 10) || 0;
+  if (reduceMotion || !hasGSAP){ el.textContent = target.toLocaleString('ru-RU'); return; }
+  const obj = { v: 0 };
+  gsap.to(obj, {
+    v: target, duration, ease:'power2.out',
+    onUpdate(){ el.textContent = Math.round(obj.v).toLocaleString('ru-RU'); }
+  });
+}
+
+/* ============================================================
+   PARTICLE FIELD (dust motes drifting through the volumetric light)
+============================================================ */
+const canvas = $('#bg-particles');
+const ctx = canvas.getContext('2d');
+let particles = [];
+let dpr = Math.min(window.devicePixelRatio || 1, 2);
+let vw = 0, vh = 0;
+
+function resizeCanvas(){
+  vw = window.innerWidth; vh = window.innerHeight;
+  canvas.width = vw * dpr; canvas.height = vh * dpr;
+  canvas.style.width = vw + 'px'; canvas.style.height = vh + 'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const count = Math.round((vw*vh)/17000);
+  particles = new Array(clamp(count, 40, 130)).fill(0).map(makeParticle);
+}
+function makeParticle(){
+  const accentTint = Math.random() < 0.12;
+  return {
+    x: Math.random()*vw,
+    y: Math.random()*vh,
+    r: Math.random()*1.6 + 0.4,
+    vy: -(Math.random()*0.18 + 0.05),
+    vx: (Math.random()-0.5) * 0.06,
+    a: Math.random()*0.5 + 0.15,
+    aSpeed: (Math.random()*0.006 + 0.002) * (Math.random() < 0.5 ? 1 : -1),
+    tint: accentTint
+  };
+}
+let parX = 0, parY = 0; // parallax offset (eased)
+let targetParX = 0, targetParY = 0;
+
+function drawParticles(){
+  ctx.clearRect(0,0,vw,vh);
+  for (let i=0;i<particles.length;i++){
+    const p = particles[i];
+    p.y += p.vy; p.x += p.vx;
+    p.a += p.aSpeed;
+    if (p.a > 0.65 || p.a < 0.08) p.aSpeed *= -1;
+    if (p.y < -10){ p.y = vh + 10; p.x = Math.random()*vw; }
+    if (p.x < -10) p.x = vw+10; if (p.x > vw+10) p.x = -10;
+    const px = p.x + parX, py = p.y + parY;
+    ctx.beginPath();
+    ctx.arc(px, py, p.r, 0, Math.PI*2);
+    ctx.fillStyle = p.tint
+      ? 'rgba(255,122,60,' + p.a.toFixed(3) + ')'
+      : 'rgba(230,238,240,' + p.a.toFixed(3) + ')';
+    ctx.fill();
+  }
+}
+
+let rafId = null;
+function tick(){
+  parX = lerp(parX, targetParX, 0.04);
+  parY = lerp(parY, targetParY, 0.04);
+  drawParticles();
+  rafId = requestAnimationFrame(tick);
+}
+
+resizeCanvas();
+let resizeT;
+window.addEventListener('resize', ()=>{
+  clearTimeout(resizeT);
+  resizeT = setTimeout(resizeCanvas, 150);
+});
+
+if (reduceMotion){
+  drawParticles();
+} else {
+  tick();
+}
+
+/* ============================================================
+   CUSTOM CURSOR / RETICLE + CAMERA PARALLAX
+============================================================ */
+const reticle = $('#reticle');
+if (finePointer && !reduceMotion){
+  document.documentElement.classList.add('has-cursor');
+  let rtX = hasGSAP ? gsap.quickTo(reticle, 'x', {duration:.35, ease:'power3'}) : null;
+  let rtY = hasGSAP ? gsap.quickTo(reticle, 'y', {duration:.35, ease:'power3'}) : null;
+
+  window.addEventListener('mousemove', (e)=>{
+    reticle.classList.add('visible');
+    if (rtX && rtY){ rtX(e.clientX); rtY(e.clientY); }
+    else { reticle.style.transform = 'translate(' + e.clientX + 'px,' + e.clientY + 'px)'; }
+
+    targetParX = ((e.clientX / vw) - 0.5) * -18;
+    targetParY = ((e.clientY / vh) - 0.5) * -18;
+  }, { passive:true });
+
+  document.addEventListener('mouseover', (e)=>{
+    const hot = e.target.closest('a, button, [data-goto], [data-goback], .nav-item, .map-card, .contact-fab');
+    reticle.classList.toggle('hot', !!hot);
+  });
+} else {
+  reticle.style.display = 'none';
+}
+
+/* ============================================================
+   TILT INTERACTION (level 2 class cards)
+============================================================ */
+if (finePointer && !reduceMotion && hasGSAP){
+  $$('[data-tilt]').forEach(card=>{
+    const rotX = gsap.quickTo(card, 'rotateX', {duration:.4, ease:'power3'});
+    const rotY = gsap.quickTo(card, 'rotateY', {duration:.4, ease:'power3'});
+    const lift = gsap.quickTo(card, 'y', {duration:.4, ease:'power3'});
+    card.addEventListener('mousemove', (e)=>{
+      const r = card.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width - 0.5;
+      const py = (e.clientY - r.top) / r.height - 0.5;
+      rotX(py * -6); rotY(px * 8); lift(-4);
+    });
+    card.addEventListener('mouseleave', ()=>{ rotX(0); rotY(0); lift(0); });
+  });
+}
+
+/* ============================================================
+   LEGENDARY SPARKLE (level 3 bundle card)
+============================================================ */
+(function sparkles(){
+  const box = $('#sparkle');
+  if (!box) return;
+  const n = 16;
+  for (let i=0;i<n;i++){
+    const s = document.createElement('span');
+    s.style.left = (Math.random()*100) + '%';
+    s.style.top = (Math.random()*100) + '%';
+    box.appendChild(s);
+    if (hasGSAP && !reduceMotion){
+      gsap.to(s, {
+        opacity: 1, scale: 1.6, duration: 0.9,
+        repeat: -1, yoyo: true, ease:'sine.inOut',
+        delay: Math.random()*3, repeatDelay: Math.random()*2.5
+      });
+    } else {
+      s.style.opacity = '0.6';
+    }
+  }
+})();
+
+/* ============================================================
+   SCENE STATE MACHINE
+============================================================ */
+const sceneEls = {};
+$$('.scene').forEach(el => { sceneEls[el.dataset.scene] = el; });
+
+let current = 'boot';
+let history = ['menu'];
+let advanceTimer = null;
+
+const MISSION_ORDER = ['briefing','level1-problem','level1-solution','mission-complete','level2-ads','level3-bundle','level4-portfolio','final'];
+const PROGRESS_MAP = {
+  'level1-problem': 0, 'level1-solution': 0,
+  'level2-ads': 1, 'level3-bundle': 2, 'level4-portfolio': 3, 'final': 4
+};
+const PROGRESS_LABELS = ['УРОВЕНЬ 1 / 5 — ПРОБЛЕМА', 'УРОВЕНЬ 2 / 5 — ADS', 'УРОВЕНЬ 3 / 5 — ЭКИПИРОВКА', 'УРОВЕНЬ 4 / 5 — ПОРТФОЛИО', 'УРОВЕНЬ 5 / 5 — ФИНАЛ'];
+
+const hudBack = $('#hudBack');
+const hudProgress = $('#hudProgress');
+const progressLabel = $('#progressLabel');
+const brandMark = $('#brandMark');
+const flashLayer = $('#flashLayer');
+const progressSegs = $$('.hud-progress .seg');
+
+function updateHud(id){
+  const showBack = id !== 'menu' && id !== 'boot';
+  hudBack.classList.toggle('show', showBack);
+  brandMark.classList.toggle('show', id !== 'boot' && id !== 'menu');
+
+  const pIndex = PROGRESS_MAP[id];
+  const showProgress = pIndex !== undefined;
+  hudProgress.classList.toggle('show', showProgress);
+  if (showProgress){
+    progressSegs.forEach((seg,i)=>{
+      seg.classList.toggle('done', i < pIndex);
+      seg.classList.toggle('current', i === pIndex);
+    });
+    progressLabel.textContent = PROGRESS_LABELS[pIndex];
+  }
+}
+
+function flashPulse(strength=0.5, dur=0.28){
+  if (!hasGSAP || reduceMotion) return;
+  gsap.fromTo(flashLayer, {opacity:strength}, {opacity:0, duration:dur, ease:'power2.out'});
+}
+
+function cameraPunch(){
+  if (!hasGSAP || reduceMotion) return;
+  gsap.fromTo('#bg-particles, .fog-layer', {scale:1.035}, {scale:1, duration:.9, ease:'power3.out'});
+}
+
+let lenisInstances = {};
+function setupMobileScroll(id, el){
+  if (!hasLenis) return;
+  if (lenisInstances[id]) { lenisInstances[id].destroy(); delete lenisInstances[id]; }
+  if (window.innerWidth > 920) return;
+  const inner = el.querySelector('.scene-inner');
+  if (!inner) return;
+  try{
+    const l = new Lenis({ wrapper: el, content: inner, duration: 1.05, smoothWheel: true, syncTouch: true });
+    function raf(time){ l.raf(time); if (lenisInstances[id]) requestAnimationFrame(raf); }
+    requestAnimationFrame(raf);
+    lenisInstances[id] = l;
+  } catch(e){ /* Lenis not critical to core experience */ }
+}
+
+function navigate(id, opts={}){
+  const isBack = !!opts.isBack;
+  if (!sceneEls[id] || id === current) return;
+
+  if (advanceTimer){ clearTimeout(advanceTimer); advanceTimer = null; }
+
+  if (!isBack){
+    if (id === 'menu') history = ['menu'];
+    else history.push(id);
+  }
+
+  const fromEl = sceneEls[current];
+  const toEl = sceneEls[id];
+  const prevId = current;
+  current = id;
+
+  if (hasGSAP && !reduceMotion){
+    const tl = gsap.timeline();
+    if (fromEl){
+      tl.to(fromEl, { opacity:0, duration:.32, ease:'power2.inOut', onComplete(){ fromEl.classList.remove('active'); } }, 0);
+    }
+    toEl.classList.add('active');
+    gsap.set(toEl, { opacity:0 });
+    tl.to(toEl, { opacity:1, duration:.5, ease:'power2.out' }, fromEl ? 0.14 : 0);
+    cameraPunch();
+  } else {
+    if (fromEl) fromEl.classList.remove('active');
+    toEl.classList.add('active');
+  }
+
+  if (id === 'mission-complete' || id === 'final') flashPulse(0.42, 0.32);
+
+  updateHud(id);
+  setupMobileScroll(id, toEl);
+  runEnter(id, toEl, prevId);
+}
+
+function goBack(){
+  if (history.length <= 1) return;
+  history.pop();
+  const prev = history[history.length - 1];
+  navigate(prev, { isBack:true });
+}
+
+hudBack.addEventListener('click', goBack);
+
+document.addEventListener('click', (e)=>{
+  const gotoBtn = e.target.closest('[data-goto]');
+  if (gotoBtn){ navigate(gotoBtn.dataset.goto); return; }
+  const backBtn = e.target.closest('[data-goback]');
+  if (backBtn){ goBack(); }
+});
+
+document.addEventListener('keydown', (e)=>{
+  if (e.key === 'Escape') goBack();
+});
+
+/* ============================================================
+   PER-SCENE ENTER ANIMATIONS
+============================================================ */
+const problemChars = splitChars($('#problemText'));
+const finalChars = splitChars($('.final-title'));
+
+function fadeUpStagger(targets, opts={}){
+  if (!hasGSAP) return;
+  const els = (typeof targets === 'string') ? $$(targets) : targets;
+  if (!els || !els.length) return;
+  if (reduceMotion){ gsap.set(els, {opacity:1, y:0, x:0}); return; }
+  gsap.set(els, { opacity:0, y: opts.y ?? 16, x: opts.x ?? 0 });
+  gsap.to(els, { opacity:1, y:0, x:0, duration: opts.duration ?? .6, ease:'power3.out',
+    stagger: opts.stagger ?? .06, delay: opts.delay ?? 0 });
+}
+
+function runEnter(id, el, prevId){
+  switch(id){
+
+    case 'menu': {
+      fadeUpStagger([$('.menu-brand .mark'), $('#menuLogo'), $('.menu-sub'), $('.menu-tag')], {stagger:.08, y:22, duration:.7});
+      fadeUpStagger($$('.menu-nav .nav-item'), {x:26, y:0, stagger:.07, delay:.15, duration:.55});
+      break;
+    }
+
+    case 'briefing': {
+      fadeUpStagger($$('.briefing-left > *:not(.brief-row)'), {stagger:.08});
+      fadeUpStagger($$('.brief-row'), {stagger:.1, delay:.1});
+      fadeUpStagger($$('.briefing-right > *'), {delay:.2, x:14, y:0});
+      fadeUpStagger($$('.briefing-actions .btn'), {delay:.55, x:0, y:10});
+      const stars = $$('#briefStars .star');
+      if (!reduceMotion && hasGSAP){
+        stars.forEach((s,i)=>{
+          gsap.delayedCall(.5 + i*.14, ()=> s.classList.add('lit'));
+        });
+      } else { stars.forEach(s=>s.classList.add('lit')); }
+      break;
+    }
+
+    case 'level1-problem': {
+      if (hasGSAP && !reduceMotion){
+        gsap.set(problemChars, { opacity:0, y:14, filter:'blur(6px)' });
+        gsap.to(problemChars, { opacity:1, y:0, filter:'blur(0px)', duration:.5, ease:'power2.out', stagger:.018 });
+        gsap.fromTo('.problem-skip', {opacity:0}, {opacity:.5, duration:.6, delay:1.1});
+      } else {
+        problemChars.forEach(c=>{ c.style.opacity = 1; });
+        $('.problem-skip').style.opacity = .5;
+      }
+      advanceTimer = setTimeout(()=>{ navigate('level1-solution'); }, 3400);
+      break;
+    }
+
+    case 'level1-solution': {
+      fadeUpStagger($$('.solution-head > *'), {stagger:.08});
+      fadeUpStagger($$('.item-left > *:not(.teaser-row)'), {delay:.15, stagger:.08});
+      fadeUpStagger('.teaser-row', {delay:.5});
+      fadeUpStagger($$('#solutionStats li'), {x:14, y:0, delay:.35, stagger:.09});
+      fadeUpStagger($$('.solution-actions .btn'), {delay:.7, y:10});
+      if (hasGSAP && !reduceMotion){ gsap.delayedCall(.35, ()=>countUp($('#priceNum'),1.1)); }
+      else { countUp($('#priceNum'), 1.1); }
+      break;
+    }
+
+    case 'mission-complete': {
+      if (hasGSAP && !reduceMotion){
+        gsap.fromTo('.complete-title', {opacity:0, scale:.82, letterSpacing:'.2em'},
+          {opacity:1, scale:1, letterSpacing:'0em', duration:.6, ease:'back.out(1.6)'});
+        fadeUpStagger('.complete-sub', {delay:.35});
+      }
+      advanceTimer = setTimeout(()=>{ navigate('level2-ads'); }, 1900);
+      break;
+    }
+
+    case 'level2-ads': {
+      fadeUpStagger($$('.ads-head > *'), {stagger:.08});
+      fadeUpStagger($$('.class-card'), {y:26, stagger:.12, delay:.1});
+      fadeUpStagger($$('.class-card .skill-list li'), {x:12, y:0, delay:.35, stagger:.05});
+      fadeUpStagger('.warn-banner', {delay:.75});
+      fadeUpStagger($$('.ads-actions .btn'), {delay:.9, y:10});
+      if (hasGSAP && !reduceMotion){
+        gsap.delayedCall(.4, ()=>{ countUp($('#startPrice'),1); countUp($('#premiumPrice'),1); });
+      } else {
+        countUp($('#startPrice')); countUp($('#premiumPrice'));
+      }
+      break;
+    }
+
+    case 'level3-bundle': {
+      fadeUpStagger($$('.bundle-head > *'), {stagger:.08});
+      fadeUpStagger($$('.bundle-card'), {y:26, stagger:.14, delay:.1});
+      fadeUpStagger($$('.bundle-actions .btn'), {delay:.6, y:10});
+      gsap.delayedCall(.45, ()=>{ countUp($('#bundlePrice1'),1); countUp($('#bundlePrice2'),1.25); });
+      break;
+    }
+
+    case 'level4-portfolio': {
+      fadeUpStagger($$('.portfolio-head > *'), {stagger:.08});
+      fadeUpStagger($$('.map-card'), {y:30, stagger:.12, delay:.1});
+      fadeUpStagger($$('.portfolio-actions .btn'), {delay:.55, y:10});
+      break;
+    }
+
+    case 'final': {
+      if (!reduceMotion && hasGSAP){
+        gsap.set(finalChars, {opacity:0, y:30, scale:.9});
+        gsap.to(finalChars, {opacity:1, y:0, scale:1, duration:.65, ease:'back.out(1.5)', stagger:.03});
+      }
+      fadeUpStagger([el.querySelector('.eyebrow')], {});
+      fadeUpStagger('.final-lines', {delay:.5});
+      fadeUpStagger('.final-cta', {delay:.75, y:14});
+      fadeUpStagger('.final-contacts', {delay:.95});
+      break;
+    }
+
+    case 'contacts': {
+      fadeUpStagger($$('.contacts-head > *'), {stagger:.08});
+      fadeUpStagger($$('.contact-row'), {x:16, y:0, delay:.2, stagger:.08});
+      fadeUpStagger('.contacts-actions', {delay:.55});
+      break;
+    }
+  }
+}
+
+/* ============================================================
+   BOOT SEQUENCE
+============================================================ */
+(function boot(){
+  const bootScene = $('#scene-boot');
+  const lines = $$('#bootLog .line');
+  const bar = $('#bootBar');
+  const skipLabel = $('#bootSkip');
+  let done = false;
+
+  function finish(){
+    if (done) return;
+    done = true;
+    navigate('menu');
+  }
+
+  bootScene.addEventListener('click', finish);
+
+  if (hasGSAP && !reduceMotion){
+    gsap.set(lines, { opacity:0 });
+    const tl = gsap.timeline({ delay:.3 });
+    tl.to(lines, { opacity:1, duration:.25, stagger:.22 });
+    tl.add(()=>{ bar.classList.add('fill'); });
+    tl.to(skipLabel, { opacity:.5, duration:.4 }, '-=0.2');
+    tl.add(finish, '+=1.7');
+  } else {
+    lines.forEach(l=>l.style.opacity = 1);
+    skipLabel.style.opacity = .5;
+    setTimeout(finish, reduceMotion ? 900 : 2600);
+  }
+})();
+
+/* ============================================================
+   PORTFOLIO — LIVE PREVIEW + ENTER MISSION
+============================================================ */
+$$('.map-card iframe').forEach(frame=>{
+  frame.addEventListener('load', ()=>{
+    frame.closest('.map-card').classList.add('loaded');
+  }, { once:true });
+});
+
+const enteringFlash = $('#enteringFlash');
+const enteringName = $('#enteringName');
+
+$$('.map-card').forEach(card=>{
+  card.addEventListener('click', ()=>{
+    const url = card.dataset.url;
+    const name = card.dataset.name;
+    enteringName.textContent = name;
+    if (hasGSAP && !reduceMotion){
+      gsap.timeline()
+        .to(enteringFlash, { opacity:1, duration:.35, ease:'power2.in' })
+        .add(()=>{ window.open(url, '_blank', 'noopener'); })
+        .to(enteringFlash, { opacity:0, duration:.5, delay:.5, ease:'power2.out' });
+    } else {
+      window.open(url, '_blank', 'noopener');
+    }
+  });
+});
+
+/* ============================================================
+   INIT HUD STATE
+============================================================ */
+updateHud('boot');
+
+})();
+</script>
+</body>
+</html>
